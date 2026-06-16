@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:4101/api";
+const API_BASE = "http://localhost:4100/api";
 
 const stateLabel = {
   available: "可预约",
