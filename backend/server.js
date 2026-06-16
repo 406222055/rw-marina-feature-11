@@ -162,11 +162,28 @@ function requireFields(payload, fields) {
   return "";
 }
 
+const VALID_RESERVATION_STATUSES = ["pending", "approved", "rejected", "cancelled", "reschedule_proposed"];
+const EDITABLE_STATUSES = ["pending"];
+
+function addTimelineEntry(reservation, action, fromStatus, toStatus, operator, detail) {
+  if (!reservation.timeline) {
+    reservation.timeline = [];
+  }
+  reservation.timeline.push({
+    action,
+    fromStatus,
+    toStatus,
+    operator: operator || "系统",
+    timestamp: new Date().toISOString(),
+    detail: detail || ""
+  });
+}
+
 function hasDateConflict(existing, incoming) {
   if (existing.berthId !== incoming.berthId) {
     return false;
   }
-  if (!["pending", "approved"].includes(existing.status)) {
+  if (!["pending", "approved", "reschedule_proposed"].includes(existing.status)) {
     return false;
   }
   const oldStart = new Date(existing.startDate).getTime();
@@ -181,6 +198,7 @@ function buildSummary(data) {
     berthTotal: data.berths.length,
     available: data.berths.filter((item) => item.status === "available").length,
     pendingReservations: data.reservations.filter((item) => item.status === "pending").length,
+    rescheduleProposed: data.reservations.filter((item) => item.status === "reschedule_proposed").length,
     activeMaintenance: data.maintenanceOrders.filter((item) => item.status !== "done").length
   };
 }
@@ -249,6 +267,21 @@ function getRoutes(req, res, pathname) {
     return true;
   }
 
+  const timelineMatch = pathname.match(/^\/api\/reservations\/([^/]+)\/timeline$/);
+  if (timelineMatch) {
+    const reservation = data.reservations.find((item) => item.id === decodeURIComponent(timelineMatch[1]));
+    if (!reservation) {
+      sendJson(res, 404, { message: "预约不存在" });
+      return true;
+    }
+    sendJson(res, 200, {
+      reservationId: reservation.id,
+      vesselName: reservation.vesselName,
+      timeline: reservation.timeline || []
+    });
+    return true;
+  }
+
   return false;
 }
 
@@ -296,8 +329,12 @@ async function postRoutes(req, res, pathname) {
       endDate: payload.endDate,
       status: "pending",
       serviceNeeds: String(payload.serviceNeeds || "").trim(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      timeline: [],
+      rescheduleProposal: null
     };
+
+    addTimelineEntry(reservation, "created", "", "pending", payload.ownerName || "船主", "提交预约申请");
 
     if (data.reservations.some((item) => hasDateConflict(item, reservation))) {
       sendJson(res, 409, { message: "所选泊位在该时间段已有预约" });
@@ -359,12 +396,194 @@ async function patchRoutes(req, res, pathname) {
       return true;
     }
 
-    if (!["pending", "approved", "rejected", "cancelled"].includes(payload.status)) {
+    if (!reservation.timeline) {
+      reservation.timeline = [];
+    }
+    if (!reservation.rescheduleProposal) {
+      reservation.rescheduleProposal = null;
+    }
+
+    const newStatus = payload.status;
+    const previousStatus = reservation.status;
+
+    if (payload.startDate || payload.endDate) {
+      if (!EDITABLE_STATUSES.includes(previousStatus)) {
+        sendJson(res, 400, { message: "仅待审批状态的预约可以编辑日期" });
+        return true;
+      }
+
+      const updatedStartDate = payload.startDate || reservation.startDate;
+      const updatedEndDate = payload.endDate || reservation.endDate;
+
+      if (new Date(updatedStartDate) > new Date(updatedEndDate)) {
+        sendJson(res, 400, { message: "离港日期不能早于到港日期" });
+        return true;
+      }
+
+      const updatedCheck = {
+        berthId: reservation.berthId,
+        startDate: updatedStartDate,
+        endDate: updatedEndDate,
+        status: "pending"
+      };
+      const conflict = data.reservations.some(
+        (item) => item.id !== reservation.id && hasDateConflict(item, updatedCheck)
+      );
+      if (conflict) {
+        sendJson(res, 409, { message: "所选日期与已有预约冲突，请调整后再提交" });
+        return true;
+      }
+
+      const oldStartDate = reservation.startDate;
+      const oldEndDate = reservation.endDate;
+
+      reservation.startDate = updatedStartDate;
+      reservation.endDate = updatedEndDate;
+
+      addTimelineEntry(
+        reservation,
+        "date_updated",
+        previousStatus,
+        previousStatus,
+        payload.operator || "船主",
+        `修改靠泊日期，由 ${oldStartDate}~${oldEndDate} 更改为 ${updatedStartDate}~${updatedEndDate}`
+      );
+
+      writeData(data);
+      sendJson(res, 200, reservation);
+      return true;
+    }
+
+    if (newStatus === "reschedule_proposed") {
+      if (previousStatus !== "pending") {
+        sendJson(res, 400, { message: "仅待审批状态的预约可以建议改期" });
+        return true;
+      }
+      const error = requireFields(payload, ["suggestedStartDate", "suggestedEndDate"]);
+      if (error) {
+        sendJson(res, 400, { message: error });
+        return true;
+      }
+      if (new Date(payload.suggestedStartDate) > new Date(payload.suggestedEndDate)) {
+        sendJson(res, 400, { message: "建议离港日期不能早于建议到港日期" });
+        return true;
+      }
+
+      const proposedCheck = {
+        berthId: reservation.berthId,
+        startDate: payload.suggestedStartDate,
+        endDate: payload.suggestedEndDate,
+        status: "reschedule_proposed"
+      };
+      const conflict = data.reservations.some(
+        (item) => item.id !== reservation.id && hasDateConflict(item, proposedCheck)
+      );
+      if (conflict) {
+        sendJson(res, 409, { message: "建议日期与已有预约冲突，请调整后再提交" });
+        return true;
+      }
+
+      reservation.status = "reschedule_proposed";
+      reservation.rescheduleProposal = {
+        suggestedStartDate: payload.suggestedStartDate,
+        suggestedEndDate: payload.suggestedEndDate,
+        reason: String(payload.reason || "").trim(),
+        proposedBy: String(payload.proposedBy || "审批员").trim(),
+        proposedAt: new Date().toISOString()
+      };
+
+      addTimelineEntry(
+        reservation,
+        "reschedule_proposed",
+        previousStatus,
+        "reschedule_proposed",
+        payload.proposedBy || "审批员",
+        `建议改期至 ${payload.suggestedStartDate} 至 ${payload.suggestedEndDate}，原因：${payload.reason || "未说明"}`
+      );
+
+      writeData(data);
+      sendJson(res, 200, reservation);
+      return true;
+    }
+
+    if (newStatus === "reschedule_accepted") {
+      if (previousStatus !== "reschedule_proposed") {
+        sendJson(res, 400, { message: "仅待确认改期状态的预约可以接受改期" });
+        return true;
+      }
+      if (!reservation.rescheduleProposal) {
+        sendJson(res, 400, { message: "无改期建议记录" });
+        return true;
+      }
+
+      const acceptedCheck = {
+        berthId: reservation.berthId,
+        startDate: reservation.rescheduleProposal.suggestedStartDate,
+        endDate: reservation.rescheduleProposal.suggestedEndDate,
+        status: "approved"
+      };
+      const conflict = data.reservations.some(
+        (item) => item.id !== reservation.id && hasDateConflict(item, acceptedCheck)
+      );
+      if (conflict) {
+        sendJson(res, 409, { message: "建议日期与其他预约冲突，无法接受改期" });
+        return true;
+      }
+
+      const oldStartDate = reservation.startDate;
+      const oldEndDate = reservation.endDate;
+
+      reservation.startDate = reservation.rescheduleProposal.suggestedStartDate;
+      reservation.endDate = reservation.rescheduleProposal.suggestedEndDate;
+      reservation.status = "approved";
+      reservation.rescheduleProposal = null;
+
+      addTimelineEntry(
+        reservation,
+        "reschedule_accepted",
+        previousStatus,
+        "approved",
+        payload.operator || "船主",
+        `接受改期，日期由 ${oldStartDate}~${oldEndDate} 更改为 ${reservation.startDate}~${reservation.endDate}`
+      );
+
+      updateBerthStatus(data);
+      writeData(data);
+      sendJson(res, 200, reservation);
+      return true;
+    }
+
+    if (newStatus === "reschedule_rejected") {
+      if (previousStatus !== "reschedule_proposed") {
+        sendJson(res, 400, { message: "仅待确认改期状态的预约可以拒绝改期" });
+        return true;
+      }
+
+      reservation.status = "pending";
+      const rejectReason = String(payload.rejectReason || "").trim();
+
+      addTimelineEntry(
+        reservation,
+        "reschedule_rejected",
+        previousStatus,
+        "pending",
+        payload.operator || "船主",
+        `拒绝改期建议${rejectReason ? "，原因：" + rejectReason : ""}，预约退回待审批可编辑状态`
+      );
+
+      reservation.rescheduleProposal = null;
+
+      writeData(data);
+      sendJson(res, 200, reservation);
+      return true;
+    }
+
+    if (!VALID_RESERVATION_STATUSES.includes(newStatus)) {
       sendJson(res, 400, { message: "预约状态无效" });
       return true;
     }
 
-    if (payload.status === "approved") {
+    if (newStatus === "approved") {
       const conflict = data.reservations.some(
         (item) => item.id !== reservation.id && hasDateConflict(item, reservation)
       );
@@ -372,9 +591,21 @@ async function patchRoutes(req, res, pathname) {
         sendJson(res, 409, { message: "该预约与已有预约冲突，不能审批通过" });
         return true;
       }
+      addTimelineEntry(reservation, "approved", previousStatus, "approved", payload.operator || "审批员", "审批通过");
+    } else if (newStatus === "rejected") {
+      addTimelineEntry(reservation, "rejected", previousStatus, "rejected", payload.operator || "审批员", "审批驳回");
+    } else if (newStatus === "cancelled") {
+      addTimelineEntry(reservation, "cancelled", previousStatus, "cancelled", payload.operator || "船主", "预约取消");
+    } else if (newStatus === "pending") {
+      addTimelineEntry(reservation, "status_change", previousStatus, "pending", payload.operator || "系统", "状态变更");
     }
 
-    reservation.status = payload.status;
+    reservation.status = newStatus;
+
+    if (newStatus === "approved") {
+      updateBerthStatus(data);
+    }
+
     writeData(data);
     sendJson(res, 200, reservation);
     return true;

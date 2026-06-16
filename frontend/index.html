@@ -50,6 +50,10 @@
             <strong id="pendingReservations">0</strong>
           </div>
           <div>
+            <span>待确认改期</span>
+            <strong id="rescheduleProposed">0</strong>
+          </div>
+          <div>
             <span>未完成维护</span>
             <strong id="activeMaintenance">0</strong>
           </div>
@@ -168,6 +172,111 @@
 
         <div id="toast" class="toast" role="status"></div>
       </main>
+    </div>
+
+    <div id="rescheduleModal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>建议改期</h3>
+          <button class="modal-close" id="rescheduleModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-info" id="rescheduleModalInfo"></p>
+          <div class="form-grid">
+            <label>
+              建议到港日期
+              <input name="suggestedStartDate" type="date" id="suggestedStartDate" required />
+            </label>
+            <label>
+              建议离港日期
+              <input name="suggestedEndDate" type="date" id="suggestedEndDate" required />
+            </label>
+            <label>
+              建议人
+              <input name="proposedBy" id="proposedBy" placeholder="审批员姓名" />
+            </label>
+            <label class="wide">
+              改期说明
+              <textarea name="reason" id="rescheduleReason" placeholder="说明建议改期的原因"></textarea>
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="primary" id="submitReschedule">提交建议</button>
+          <button class="small-action secondary" id="cancelReschedule">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="rejectRescheduleModal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>拒绝改期</h3>
+          <button class="modal-close" id="rejectModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <label>
+              操作人
+              <input name="operator" id="rejectOperator" placeholder="船主姓名" />
+            </label>
+            <label class="wide">
+              拒绝原因（选填）
+              <textarea name="rejectReason" id="rejectReason" placeholder="说明拒绝改期的原因"></textarea>
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="primary danger-bg" id="submitRejectReschedule">确认拒绝</button>
+          <button class="small-action secondary" id="cancelRejectReschedule">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="editModal" class="modal-overlay" style="display:none">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>编辑预约日期</h3>
+          <button class="modal-close" id="editModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-info" id="editModalInfo"></p>
+          <div class="form-grid">
+            <label>
+              到港日期
+              <input name="editStartDate" type="date" id="editStartDate" required />
+            </label>
+            <label>
+              离港日期
+              <input name="editEndDate" type="date" id="editEndDate" required />
+            </label>
+            <label>
+              操作人
+              <input name="operator" id="editOperator" placeholder="船主姓名" />
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="primary" id="submitEdit">保存修改</button>
+          <button class="small-action secondary" id="cancelEdit">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="timelineModal" class="modal-overlay" style="display:none">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <h3>预约时间线</h3>
+          <button class="modal-close" id="timelineModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-info" id="timelineModalInfo"></p>
+          <div id="timelineContent" class="timeline"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="small-action secondary" id="closeTimeline">关闭</button>
+        </div>
+      </div>
     </div>
 
     <script src="./app.js"></script>

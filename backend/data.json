@@ -57,7 +57,26 @@
       "endDate": "2026-06-22",
       "status": "approved",
       "serviceNeeds": "补水、岸电、垃圾清运",
-      "createdAt": "2026-06-15T09:30:00.000Z"
+      "createdAt": "2026-06-15T09:30:00.000Z",
+      "timeline": [
+        {
+          "action": "created",
+          "fromStatus": "",
+          "toStatus": "pending",
+          "operator": "周先生",
+          "timestamp": "2026-06-15T09:30:00.000Z",
+          "detail": "提交预约申请"
+        },
+        {
+          "action": "approved",
+          "fromStatus": "pending",
+          "toStatus": "approved",
+          "operator": "审批员",
+          "timestamp": "2026-06-15T10:15:00.000Z",
+          "detail": "审批通过"
+        }
+      ],
+      "rescheduleProposal": null
     },
     {
       "id": "R-1002",
@@ -66,11 +85,126 @@
       "vesselType": "游轮",
       "ownerName": "林女士",
       "phone": "13900000002",
-      "startDate": "2026-06-20",
-      "endDate": "2026-06-21",
+      "startDate": "2026-07-10",
+      "endDate": "2026-07-15",
       "status": "pending",
       "serviceNeeds": "需要夜间引导",
-      "createdAt": "2026-06-16T02:00:00.000Z"
+      "createdAt": "2026-06-16T02:00:00.000Z",
+      "timeline": [
+        {
+          "action": "created",
+          "fromStatus": "",
+          "toStatus": "pending",
+          "operator": "林女士",
+          "timestamp": "2026-06-16T02:00:00.000Z",
+          "detail": "提交预约申请"
+        },
+        {
+          "action": "date_updated",
+          "fromStatus": "pending",
+          "toStatus": "pending",
+          "operator": "???",
+          "timestamp": "2026-06-16T11:46:42.149Z",
+          "detail": "修改靠泊日期，由 2026-06-20~2026-06-21 更改为 2026-06-22~2026-06-23"
+        },
+        {
+          "action": "date_updated",
+          "fromStatus": "pending",
+          "toStatus": "pending",
+          "operator": "????",
+          "timestamp": "2026-06-16T11:47:57.238Z",
+          "detail": "修改靠泊日期，由 2026-06-22~2026-06-23 更改为 2026-06-14~2026-06-20"
+        },
+        {
+          "action": "date_updated",
+          "fromStatus": "pending",
+          "toStatus": "pending",
+          "operator": "林女士",
+          "timestamp": "2026-06-16T11:51:16.160Z",
+          "detail": "修改靠泊日期，由 2026-06-14~2026-06-20 更改为 2026-07-10~2026-07-15"
+        }
+      ],
+      "rescheduleProposal": null
+    },
+    {
+      "id": "R-1003",
+      "berthId": "B-101",
+      "vesselName": "星辰号",
+      "vesselType": "游艇",
+      "ownerName": "王先生",
+      "phone": "13700000003",
+      "startDate": "2026-06-27",
+      "endDate": "2026-06-30",
+      "status": "approved",
+      "serviceNeeds": "岸电、垃圾清运",
+      "createdAt": "2026-06-16T03:00:00.000Z",
+      "timeline": [
+        {
+          "action": "created",
+          "fromStatus": "",
+          "toStatus": "pending",
+          "operator": "王先生",
+          "timestamp": "2026-06-16T03:00:00.000Z",
+          "detail": "提交预约申请"
+        },
+        {
+          "action": "reschedule_proposed",
+          "fromStatus": "pending",
+          "toStatus": "reschedule_proposed",
+          "operator": "李审批员",
+          "timestamp": "2026-06-16T04:30:00.000Z",
+          "detail": "建议改期至 2026-06-27 至 2026-06-30，原因：25-28日有大型活动，泊位紧张"
+        },
+        {
+          "action": "reschedule_accepted",
+          "fromStatus": "reschedule_proposed",
+          "toStatus": "approved",
+          "operator": "???",
+          "timestamp": "2026-06-16T11:46:56.487Z",
+          "detail": "接受改期，日期由 2026-06-25~2026-06-28 更改为 2026-06-27~2026-06-30"
+        }
+      ],
+      "rescheduleProposal": null
+    },
+    {
+      "id": "R-1004",
+      "berthId": "B-101",
+      "vesselName": "???",
+      "vesselType": "??",
+      "ownerName": "????",
+      "phone": "13800000000",
+      "startDate": "2026-07-01",
+      "endDate": "2026-07-05",
+      "status": "pending",
+      "serviceNeeds": "????",
+      "createdAt": "2026-06-16T11:47:11.277Z",
+      "timeline": [
+        {
+          "action": "created",
+          "fromStatus": "",
+          "toStatus": "pending",
+          "operator": "????",
+          "timestamp": "2026-06-16T11:47:11.277Z",
+          "detail": "提交预约申请"
+        },
+        {
+          "action": "reschedule_proposed",
+          "fromStatus": "pending",
+          "toStatus": "reschedule_proposed",
+          "operator": "????",
+          "timestamp": "2026-06-16T11:47:26.933Z",
+          "detail": "建议改期至 2026-07-06 至 2026-07-10，原因：7?1?-5??????,???????"
+        },
+        {
+          "action": "reschedule_rejected",
+          "fromStatus": "reschedule_proposed",
+          "toStatus": "pending",
+          "operator": "????",
+          "timestamp": "2026-06-16T11:47:39.252Z",
+          "detail": "拒绝改期建议，原因：???????,???????，预约退回待审批可编辑状态"
+        }
+      ],
+      "rescheduleProposal": null
     }
   ],
   "maintenanceOrders": [

@@ -22,14 +22,30 @@ CREATE TABLE reservations (
   end_date DATE NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
   service_needs TEXT,
+  reschedule_proposal JSON,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_reservations_berth FOREIGN KEY (berth_id) REFERENCES berths(id),
-  CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+  CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled', 'reschedule_proposed')),
   CHECK (end_date >= start_date)
 );
 
 CREATE INDEX idx_reservations_berth_date ON reservations (berth_id, start_date, end_date);
 CREATE INDEX idx_reservations_status ON reservations (status);
+
+CREATE TABLE reservation_timeline (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reservation_id VARCHAR(20) NOT NULL,
+  action VARCHAR(40) NOT NULL,
+  from_status VARCHAR(20),
+  to_status VARCHAR(20) NOT NULL,
+  operator VARCHAR(80) NOT NULL DEFAULT '系统',
+  detail TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_timeline_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id),
+  CHECK (action IN ('created', 'approved', 'rejected', 'cancelled', 'reschedule_proposed', 'reschedule_accepted', 'reschedule_rejected', 'date_updated', 'status_change'))
+);
+
+CREATE INDEX idx_timeline_reservation ON reservation_timeline (reservation_id, created_at);
 
 CREATE TABLE maintenance_orders (
   id VARCHAR(20) PRIMARY KEY,
